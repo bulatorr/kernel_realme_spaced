@@ -137,7 +137,7 @@ all.config
 kernel/configs/android-*.cfg
 
 /out/
-/clang/
+/linux-x86/
 /los-4.9-32/
 /los-4.9-64/
 /AnyKernel/

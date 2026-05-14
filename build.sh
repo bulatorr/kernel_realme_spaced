@@ -2,32 +2,18 @@
 
 # Define compile function
 function compile() {
-  # Load environment variables
-  source ~/.bashrc
-  source ~/.profile
-
   # Set environment variables
   export LC_ALL=C
-  export USE_CCACHE=1
 
   TANGGAL=$(date +"%Y%m%d-%H")
   export ARCH=arm64
   export KBUILD_BUILD_HOST=Nebula
   export KBUILD_BUILD_USER="HELLINFIX"
 
-  # Allocate 100GB of memory to ccache
-  ccache -M 100G
-
-  # Install Kernel Dependencies
-  sudo apt update
-  sudo apt install -y libelf-dev libarchive-tools zstd flex bc ccache
-
+ 
   # Download clang if not present
-  if [[ ! -d "clang" ]]; then mkdir clang && cd clang
-  bash <(curl -s https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman) -S
-  bash <(curl -s https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman) --patch=glibc
-  ls
-  cd ..
+  if [[ ! -d "linux-x86" ]]; then
+  git clone --branch ks-kernel.lnx.4.0.r15-rel https://git.codelinaro.org/clo/la/kernelplatform/prebuilts-master/clang/host/linux-x86 --depth=1
   fi
 
   # create output directory and do a clean or dirty build
@@ -51,30 +37,11 @@ function compile() {
   make -j$(nproc --all) O=out ARCH=arm64 spaced_defconfig
 
   # Add clang bin directory to PATH
-  PATH="${PWD}/clang/bin:${PATH}"
+  PATH="${PWD}/linux-x86/clang-r510928/bin:${PATH}"
 
   # Build the kernel with clang and log output
   make -j$(nproc --all) O=out CC="clang" LLVM=1 CONFIG_NO_ERROR_ON_MISMATCH=y 2>&1 | tee build.log
 }
 
-function zupload()
-{
-zimage=out/arch/arm64/boot/Image.gz-dtb
-if ! [ -a $zimage ];
-then
-echo  " Failed to compile zImage, fix the errors first "
-else
-echo -e " Build succesful, generating flashable zip now "
-rm -rf AnyKernel
-git clone --depth=1 https://github.com/HELLINFIX/AnyKernel3 AnyKernel
-cp out/arch/arm64/boot/Image.gz-dtb AnyKernel
-cd AnyKernel
-zip -r9 Nebula-${TANGGAL}.zip *
-curl -L bashupload.com -T Nebula-${TANGGAL}.zip
-cd ../
-fi
-}
-
 # Run functions
 compile
-zupload
